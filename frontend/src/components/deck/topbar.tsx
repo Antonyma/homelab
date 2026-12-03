@@ -1,22 +1,29 @@
 "use client";
 
+import { LogOut, ScrollText } from "lucide-react";
 import { StatusPill } from "@/components/hud/status-pill";
 import { Button } from "@/components/ui/button";
+import { useDeckSummary } from "@/hooks/use-deck-summary";
 import { linkStatus } from "@/lib/deck/status";
+import type { Level } from "@/lib/levels";
 import { APP_VERSION } from "@/lib/version";
-import { useDeck } from "./deck-provider";
+import { useAuth, useFeed } from "@/state";
+import { Clock } from "./clock";
 
-export function Topbar({
-  clock,
-  logOpen,
-  onToggleLog,
-}: {
-  clock: string;
-  logOpen: boolean;
-  onToggleLog: () => void;
-}) {
-  const deck = useDeck();
-  const link = linkStatus({ lastFast: deck.lastFast, lastFastOk: deck.lastFastOk });
+export const VERDICT: Record<Level, string> = {
+  idle: "Leyendo el panel…",
+  ok: "Todo operativo",
+  warn: "Atención requerida",
+  crit: "Incidencia crítica",
+  stale: "Datos desactualizados",
+};
+
+export function Topbar({ logOpen, onToggleLog }: { logOpen: boolean; onToggleLog: () => void }) {
+  const { status, logout } = useAuth();
+  const { lastFast, lastFastOk } = useFeed();
+  const { summary } = useDeckSummary();
+  const link = linkStatus({ lastFast, lastFastOk });
+  const verdictLevel: Level = status === "ready" ? summary.overall : "idle";
 
   return (
     <header className="topbar">
@@ -27,22 +34,33 @@ export function Topbar({
         <h1 className="topbar__name">Homelab Deck</h1>
         <span className="topbar__ver num">{APP_VERSION}</span>
       </div>
+
+      <p className="topbar__verdict" data-level={verdictLevel} aria-live="polite">
+        {status === "locked" ? "Acceso requerido" : VERDICT[verdictLevel]}
+      </p>
+
       <div className="topbar__status">
-        <StatusPill level={link.level}>{link.label}</StatusPill>
-        <time className="clock" dateTime={clock === "--:--:--" ? undefined : clock}>
-          {clock}
-        </time>
+        <StatusPill level={link.level} className="topbar__link">
+          {link.label}
+        </StatusPill>
+        <Clock />
         <Button
-          id="logBtn"
           type="button"
-          variant="ghost"
+          variant={logOpen ? "outline" : "ghost"}
           size="sm"
           aria-expanded={logOpen}
           aria-controls="logDrawer"
           onClick={onToggleLog}
         >
-          Registro
+          <ScrollText aria-hidden="true" />
+          <span className="topbar__btn-text">Registro</span>
         </Button>
+        {status === "ready" ? (
+          <Button type="button" variant="ghost" size="sm" onClick={logout} title="Cerrar sesión">
+            <LogOut aria-hidden="true" />
+            <span className="topbar__btn-text">Salir</span>
+          </Button>
+        ) : null}
       </div>
     </header>
   );

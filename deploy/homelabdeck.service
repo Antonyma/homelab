@@ -1,0 +1,32 @@
+# Servicio de usuario de systemd para Homelab Deck.
+# Instalación (como el usuario del panel, desde la raíz del repo):
+#   mkdir -p ~/.config/systemd/user
+#   cp deploy/homelabdeck.service ~/.config/systemd/user/
+#   systemctl --user daemon-reload
+#   systemctl --user enable --now homelabdeck.service
+#   sudo loginctl enable-linger "$USER"   # arranca sin sesión abierta
+#
+# Ajusta la ruta si el repositorio no está en ~/homeLabDeck.
+
+[Unit]
+Description=Homelab Deck (API FastAPI + panel estático)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/homeLabDeck
+# Un único proceso a propósito: las muestras del agente, el historial de
+# alertas y las cachés viven en memoria. No añadas --workers.
+ExecStart=%h/homeLabDeck/.venv/bin/uvicorn backend.app:app \
+  --host 127.0.0.1 --port 8000 \
+  --no-server-header --log-level warning
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=10
+# Endurecimiento compatible con servicios de usuario.
+NoNewPrivileges=true
+UMask=0077
+
+[Install]
+WantedBy=default.target

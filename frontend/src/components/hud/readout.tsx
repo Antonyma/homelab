@@ -1,39 +1,58 @@
+import type { ReactNode } from "react";
+import { cn } from "@/lib/cn";
+import { formatNumber } from "@/lib/deck/format";
+import { levelPct, type Level } from "@/lib/levels";
 import { Meter } from "./meter";
-import { clsx } from "clsx";
 
+export type ReadoutProps = {
+  label: string;
+  value: number | null | undefined;
+  /** Texto ya formateado; por defecto `N %`. Se ignora si no hay dato. */
+  display?: string;
+  level?: Level;
+  /** Valor que representa el 100 % del medidor (p. ej. 100 °C). */
+  scaleMax?: number;
+  warnAt?: number;
+  critAt?: number;
+  hint?: ReactNode;
+  className?: string;
+};
+
+const finite = (value: number | null | undefined): number | null =>
+  value == null || !Number.isFinite(Number(value)) ? null : Number(value);
+
+/** Lectura principal de un instrumento: etiqueta, cifra grande y medidor. Nunca inventa un 0. */
 export function Readout({
-  value,
   label,
-  unit = "",
-}: {
-  value: number;
-  label?: string;
-  unit?: string;
-}) {
-  const numericValue = Number.isFinite(value) ? Math.min(100, Math.max(0, value)) : 0;
+  value,
+  display,
+  level,
+  scaleMax = 100,
+  warnAt,
+  critAt,
+  hint,
+  className,
+}: ReadoutProps) {
+  const numeric = finite(value);
+  const text = numeric == null ? "—" : (display ?? `${formatNumber(numeric)} %`);
+  const resolved: Level = numeric == null ? "stale" : (level ?? levelPct(numeric, warnAt, critAt));
 
   return (
-    <dl className="text-center">
-      {label && <dt className="block text-xs text-muted-foreground">{label}</dt>}
-      <div className={clsx("relative h-6 w-full overflow-hidden rounded bg-slate-800", "readouts")}>
-        <Meter
-          label={label ?? ""}
-          value={numericValue}
-          level="ok"
-          aria-label={label ?? undefined}
-          aria-valuenow={numericValue}
-          aria-valuemin={0}
-          aria-valuemax={100}
-          className={clsx("h-full", {
-            "bg-red-500": value > 80,
-            "bg-yellow-500": value > 60 && value <= 80,
-            "bg-green-500": value <= 60,
-          })}
-        />
-      </div>
-      <dd className="mt-1 text-lg font-semibold">
-        {value.toFixed(1)}{unit}
-      </dd>
-    </dl>
+    <div className={cn("readout", className)} data-level={resolved}>
+      <span className="readout__label" aria-hidden="true">
+        {label}
+      </span>
+      <span className="readout__value num" data-level={resolved} aria-hidden="true">
+        {text}
+      </span>
+      <Meter
+        label={label}
+        value={numeric == null ? null : (numeric / scaleMax) * 100}
+        level={resolved}
+        valueText={text}
+        size="sm"
+      />
+      {hint ? <span className="readout__hint">{hint}</span> : null}
+    </div>
   );
 }

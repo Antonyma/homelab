@@ -1,0 +1,92 @@
+/* ------------------------------------------------------------------ */
+/* HUD tokens — single source of truth. Hex kept literal on purpose:   */
+/* the brief fixes them and SVG strokes need readable values.          */
+/* ------------------------------------------------------------------ */
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-panel: var(--panel);
+  --color-raised: var(--raised);
+  --color-rule: var(--rule);
+  --color-rule-hot: var(--rule-hot);
+  --color-signal: var(--signal);
+  --color-violet: var(--violet);
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+  --color-crit: var(--crit);
+  --color-ink: var(--ink);
+  --color-dim: var(--dim);
+  --color-mute: var(--mute);
+
+  --font-tech: var(--font-chakra);
+  --font-mono: var(--font-jetbrains);
+
+  /* HUD corners: shadcn components must not reintroduce 6 px radii. */
+  --radius-xs: var(--radius);
+  --radius-sm: var(--radius);
+  --radius-md: var(--radius);
+  --radius-lg: var(--radius);
+  --radius-xl: var(--radius);
+
+  /* shadcn/ui aliases */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+}
+
+:root {
+  --canvas: #05060a;
+  --panel: #0b0e17;
+  --raised: #10141f;
+  --rule: #1b2231;
+  --rule-hot: #2b3a50;
+  --signal: #00f0ff;
+  --violet: #b16cff;
+  --ok: #00ff9d;
+  --warn: #ffb800;
+  --crit: #ff003c;
+  --ink: #e6f1f5;
+  --dim: #93a6b8;
+  --mute: #7b8ca3; /* 4.6:1 sobre --panel (AA) */
+
+  --bevel: 10px;
+  --radius: 2px;
+  --logbar-h: 44px;
+  --topbar-h: 56px;
+  --gap: 16px;
+
+  --background: var(--canvas);
+  --foreground: var(--ink);
+  --card: var(--panel);
+  --card-foreground: var(--ink);
+  --popover: var(--raised);
+  --popover-foreground: var(--ink);
+  --primary: var(--signal);
+  --primary-foreground: var(--canvas);
+  --secondary: var(--raised);
+  --secondary-foreground: var(--ink);
+  --muted: var(--raised);
+  --muted-foreground: var(--dim);
+  --accent: var(--raised);
+  --accent-foreground: var(--ink);
+  --destructive: var(--crit);
+  --destructive-foreground: var(--canvas);
+  --border: var(--rule);
+  --input: var(--rule);
+  --ring: var(--signal);
+}

@@ -45,3 +45,11 @@ desktop.ini
 *.tmp
 *.temp
 *.bak
+
+# Secrets and local runtime state (never commit)
+.env
+.env.*
+!.env.example
+*.pid
+backend/smart_status.json
+.pytest_cache/

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { peekStoredToken, persistToken, readStoredToken } from "./storage";
+import { clearStoredToken, persistToken, readStoredToken } from "./storage";
 
 function storageWith(entries: Record<string, string>) {
   return {
@@ -28,9 +28,12 @@ describe("token storage", () => {
     expect(readStoredToken(null)).toBe("");
   });
 
-  it("peeks the stored token without throwing", () => {
-    expect(peekStoredToken(storageWith({ homelabdeck_token: "abc" }))).toBe("abc");
-    expect(peekStoredToken(null)).toBe("");
+  it("clears both keys and tolerates missing storage", () => {
+    const storage = storageWith({ homelabdeck_token: "abc" });
+    clearStoredToken(storage);
+    expect(storage.removeItem).toHaveBeenCalledWith("homelabdeck_token");
+    expect(storage.removeItem).toHaveBeenCalledWith("neondeck_token");
+    expect(() => clearStoredToken(null)).not.toThrow();
   });
 
   it("writes the current key and removes the legacy key", () => {

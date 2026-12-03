@@ -110,6 +110,7 @@ export type Filesystem = {
   fstype: string;
   percent: number;
   total_gb: number;
+  used_gb?: number;
   free_gb: number;
 };
 
@@ -129,20 +130,20 @@ export type BackupsSnapshot = {
   latest: BackupItem | null;
   items?: BackupItem[];
   size_mb?: number | null;
-  dir?: string;
-  destination?: string;
+  dir?: string | null;
+  destination?: string | null;
   using_fallback?: boolean;
   roots?: string[];
 };
 
-export type SmartDevice = { device: string; status: string };
+export type SmartDevice = { device: string; status: string; detail?: string };
 
 export type StorageSnapshot = {
   filesystems: Filesystem[];
   backups: BackupsSnapshot;
   hdd: { mounted: boolean; mount: string | null };
   smart_available?: boolean;
-  smart: { devices?: SmartDevice[] } | null;
+  smart: { updated?: string; devices?: SmartDevice[] } | null;
   updated?: string;
 };
 
@@ -166,4 +167,38 @@ export type ContainerLogs = {
   name: string;
   lines: number;
   text: string;
+};
+
+export type ContainerAction = "start" | "stop" | "restart";
+
+export type ContainerDetail = {
+  name: string;
+  id: string;
+  image: string;
+  created: string;
+  started_at: string;
+  status: string;
+  running: boolean;
+  health: string | null;
+  restart_count: number;
+  restart_policy: string | null;
+  networks: string[];
+  ports: string[];
+  mounts: number;
+  compose: string | null;
+};
+
+export type CatalogContainer = {
+  label: string;
+  icon: string | null;
+  url: string | null;
+  hidden: boolean;
+};
+
+export type QrTarget = { key: string; label: string; url: string };
+
+/** Fuente única servida por GET /api/catalog (backend/data/catalog.json). */
+export type Catalog = {
+  containers: Record<string, CatalogContainer>;
+  qr: QrTarget[];
 };

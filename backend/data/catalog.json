@@ -1,0 +1,85 @@
+{
+  "links": [
+    {
+      "key": "panel",
+      "label": "Panel",
+      "icon": "◈",
+      "url": "https://pi.tail8ce30a.ts.net/",
+      "hidden": true,
+      "qr": true
+    },
+    {
+      "key": "facturacion",
+      "label": "Facturación",
+      "icon": "€",
+      "url": "https://pi.tail8ce30a.ts.net:8443/",
+      "check": "http://127.0.0.1:5000/",
+      "qr": true
+    },
+    {
+      "key": "portainer",
+      "label": "Portainer",
+      "icon": "▣",
+      "url": "https://pi.tail8ce30a.ts.net:8444/",
+      "check": "docker://portainer:9000"
+    },
+    {
+      "key": "uptime",
+      "label": "Uptime Kuma",
+      "icon": "◉",
+      "url": "https://pi.tail8ce30a.ts.net:8445/",
+      "check": "http://127.0.0.1:3001/"
+    },
+    {
+      "key": "dozzle",
+      "label": "Dozzle",
+      "icon": "≋",
+      "url": "https://pi.tail8ce30a.ts.net:8446/",
+      "check": "http://127.0.0.1:8888/"
+    },
+    {
+      "key": "adguard",
+      "label": "AdGuard",
+      "icon": "◈",
+      "url": "https://pi.tail8ce30a.ts.net:8447/",
+      "check": "http://127.0.0.1:8080/"
+    },
+    {
+      "key": "npm",
+      "label": "NPM",
+      "icon": "▤",
+      "url": "https://pi.tail8ce30a.ts.net:8448/",
+      "check": "http://127.0.0.1:81/"
+    },
+    {
+      "key": "vault",
+      "label": "Baúl",
+      "icon": "◉",
+      "url": "/vault/",
+      "check": "http://127.0.0.1:8222/vault"
+    },
+    {
+      "key": "homeassistant",
+      "label": "Home Assistant",
+      "icon": "⌂",
+      "url": "https://pi.tail8ce30a.ts.net:8449/",
+      "check": "http://127.0.0.1:8123/"
+    }
+  ],
+  "containers": {
+    "facturacion_app_v2": { "label": "Facturación", "icon": "€", "link": "facturacion" },
+    "vaultwarden": { "label": "Vaultwarden", "icon": "◉", "link": "vault" },
+    "portainer": { "label": "Portainer", "icon": "▣", "link": "portainer" },
+    "uptime-kuma": { "label": "Uptime Kuma", "icon": "◉", "link": "uptime" },
+    "dozzle": { "label": "Dozzle", "icon": "≋", "link": "dozzle" },
+    "adguardhome": { "label": "AdGuard", "icon": "◈", "link": "adguard" },
+    "nginx_proxy_manager": { "label": "NPM Admin", "icon": "▤", "link": "npm" },
+    "homeassistant": { "label": "Home Assistant", "icon": "⌂", "link": "homeassistant" },
+    "stremio-server": { "label": "Stremio", "icon": "▶" },
+    "watchtower": { "label": "Watchtower", "icon": "⟳" },
+    "psclient": { "label": "PSClient", "hidden": true },
+    "repocket": { "label": "Repocket", "hidden": true },
+    "honeygain": { "label": "Honeygain", "hidden": true },
+    "pawnsapp": { "label": "Pawnsapp", "hidden": true }
+  }
+}

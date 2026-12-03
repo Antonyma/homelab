@@ -4,6 +4,8 @@ from pydantic import BaseModel, Field
 
 
 class AgentSample(BaseModel):
+    """Muestra que envía el agente de Windows con POST /api/agent (contrato estable)."""
+
     hostname: str = Field(default="", max_length=64)
     cpu_percent: float = Field(ge=0, le=100)
     gpu_percent: float | None = Field(default=None, ge=0, le=100)

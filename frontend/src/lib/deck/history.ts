@@ -1,5 +1,4 @@
 import { HISTORY_MS } from "./config";
-import type { SparkPoint } from "@/lib/spark";
 
 export type HistorySample = { t: number; cpu: number | null; ram: number | null };
 
@@ -18,6 +17,12 @@ export function appendHistorySample(
   return [...series.filter((entry) => entry.t >= now - windowMs), sample];
 }
 
-export function toSparkPoints(series: HistorySample[], key: "cpu" | "ram"): SparkPoint[] {
-  return series.map((sample) => ({ t: sample.t, v: sample[key] }));
+/** Valores finitos de una métrica, en orden, listos para el sparkline. */
+export function seriesValues(series: HistorySample[], key: "cpu" | "ram"): number[] {
+  const values: number[] = [];
+  for (const sample of series) {
+    const value = sample[key];
+    if (value != null && Number.isFinite(value)) values.push(value);
+  }
+  return values;
 }

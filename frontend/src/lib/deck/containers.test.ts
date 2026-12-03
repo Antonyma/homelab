@@ -6,7 +6,14 @@ import {
   toggleContainerSort,
   type ContainerSort,
 } from "./containers";
-import type { ContainerItem } from "./types";
+import type { Catalog, ContainerItem } from "./types";
+
+const catalog: Catalog = {
+  containers: {
+    facturacion_app_v2: { label: "Facturación", icon: "€", url: null, hidden: false },
+  },
+  qr: [],
+};
 
 const items: ContainerItem[] = [
   {
@@ -42,13 +49,14 @@ const sort: ContainerSort = { key: "state", dir: "asc" };
 
 describe("container queries", () => {
   it("uses the configured label with a technical-name fallback", () => {
-    expect(containerLabel("facturacion_app_v2")).toBe("Facturación");
-    expect(containerLabel("unknown")).toBe("unknown");
+    expect(containerLabel("facturacion_app_v2", catalog)).toBe("Facturación");
+    expect(containerLabel("facturacion_app_v2", null)).toBe("facturacion_app_v2");
+    expect(containerLabel("unknown", catalog)).toBe("unknown");
   });
 
   it("searches technical names, accented labels and images", () => {
     expect(
-      queryContainers(items, { query: "Facturación", filter: "all", hidden: new Set(), sort }),
+      queryContainers(items, { query: "Facturación", filter: "all", hidden: new Set(), sort, catalog }),
     ).toHaveLength(1);
     expect(
       queryContainers(items, { query: "kuma", filter: "all", hidden: new Set(), sort }),
@@ -73,6 +81,9 @@ describe("container queries", () => {
     ).toHaveLength(3);
     expect(
       queryContainers(items, { query: "", filter: "off", hidden, sort }).map((item) => item.name),
+    ).toEqual(["vaultwarden"]);
+    expect(
+      queryContainers(items, { query: "", filter: "hidden", hidden, sort }).map((item) => item.name),
     ).toEqual(["vaultwarden"]);
   });
 

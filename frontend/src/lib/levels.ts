@@ -21,8 +21,6 @@ export function levelTemp(value: number | null | undefined): Level {
   return "ok";
 }
 
-export const isCritical = (level: Level): boolean => level === "crit";
-
 export const LEVEL_LABEL: Record<Level, string> = {
   ok: "OK",
   warn: "AVISO",

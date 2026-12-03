@@ -64,3 +64,42 @@ export function formatStamp(value: Date = new Date()): string {
     hourCycle: "h23",
   });
 }
+
+/** Capacidad expresada en GB; pasa a TB a partir de 1000 GB. */
+export function formatGb(value: number | null | undefined): string {
+  if (value == null || !Number.isFinite(Number(value))) return DASH;
+  const gb = Number(value);
+  if (gb >= 1000) return `${formatNumber(gb / 1024, 1)} TB`;
+  return `${formatNumber(gb, gb < 10 ? 1 : 0)} GB`;
+}
+
+/** Tamaño expresado en MB; pasa a GB a partir de 1024 MB. */
+export function formatMb(value: number | null | undefined): string {
+  if (value == null || !Number.isFinite(Number(value))) return DASH;
+  const mb = Number(value);
+  if (mb >= 1024) return `${formatNumber(mb / 1024, 1)} GB`;
+  return `${formatNumber(mb, mb < 10 ? 1 : 0)} MB`;
+}
+
+export function formatDateTime(value: string | null | undefined): string {
+  if (!value) return DASH;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return DASH;
+  return date.toLocaleString("es-ES", {
+    day: "2-digit",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  });
+}
+
+export function formatMbps(received: number | null | undefined, sent: number | null | undefined): string {
+  if (received == null || sent == null) return DASH;
+  return `↓ ${formatNumber(received, 2)} · ↑ ${formatNumber(sent, 2)} Mbps`;
+}
+
+export function formatMemory(used: number | null | undefined, total: number | null | undefined): string {
+  if (used == null || total == null || !total) return DASH;
+  return `${formatNumber(used, 1)} / ${formatNumber(total, 1)} GB`;
+}

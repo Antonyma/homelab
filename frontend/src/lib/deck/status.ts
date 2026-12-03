@@ -1,12 +1,15 @@
 import type { Level } from "@/lib/levels";
 import { levelPct, levelTemp } from "@/lib/levels";
-import { STALE_MS } from "./config";
+import { LATENCY_MS, STALE_MS } from "./config";
+import { DECK_SLICES } from "./feed";
 import { formatAgeHours, formatNumber, formatPercent, formatRel } from "./format";
 import type {
   AgentSnapshot,
+  AlertLevel,
   ContainersSnapshot,
   DeckSlice,
   HostSnapshot,
+  LinkItem,
   LinksSnapshot,
   StorageSnapshot,
 } from "./types";
@@ -128,7 +131,7 @@ function backupsEntry(input: DeckStatusInput, now: number): StatusEntry {
   }
 
   const hours = backups.latest?.age_hours ?? null;
-  const level: Level = hours == null || hours > 48 ? "crit" : hours > 26 ? "warn" : "ok";
+  const level = backupAgeLevel(hours);
   return {
     level: stale ? "stale" : level,
     value: formatAgeHours(hours),
@@ -181,4 +184,46 @@ export function buildDeckSummary(input: DeckStatusInput, now: number): DeckSumma
     summary.tower.level,
   ]);
   return summary;
+}
+
+/** Severidad de las alertas del backend traducida al vocabulario de niveles del HUD. */
+export const ALERT_LEVEL: Record<AlertLevel, Level> = {
+  critical: "crit",
+  warning: "warn",
+  info: "idle",
+};
+
+export function backupAgeLevel(hours: number | null | undefined): Level {
+  if (hours == null || !Number.isFinite(hours) || hours > 48) return "crit";
+  return hours > 26 ? "warn" : "ok";
+}
+
+export function linkLevel(link: Pick<LinkItem, "ok" | "latency_ms">): Level {
+  if (!link.ok) return "crit";
+  if (link.latency_ms == null) return "ok";
+  if (link.latency_ms >= LATENCY_MS.crit) return "crit";
+  if (link.latency_ms >= LATENCY_MS.warn) return "warn";
+  return "ok";
+}
+
+export function smartLevel(status: string): Level {
+  if (status === "PASSED") return "ok";
+  if (status === "UNSUPPORTED" || status === "UNKNOWN") return "stale";
+  return "crit";
+}
+
+export const SMART_LABEL: Record<string, string> = {
+  PASSED: "Correcto",
+  UNSUPPORTED: "No soportado",
+  UNKNOWN: "Desconocido",
+  FAILED: "Fallo",
+  ERROR: "Error de lectura",
+};
+
+/** Fuentes que han respondido al menos una vez y cuya última lectura no falló. */
+export function activeSources(
+  fresh: Record<DeckSlice, number>,
+  failed: Record<DeckSlice, boolean>,
+): number {
+  return DECK_SLICES.filter((slice) => fresh[slice] > 0 && !failed[slice]).length;
 }

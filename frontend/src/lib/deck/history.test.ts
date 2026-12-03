@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { appendHistorySample, emptyHistory, toSparkPoints } from "./history";
+import { appendHistorySample, emptyHistory, seriesValues } from "./history";
 
 describe("deck history", () => {
   it("keeps the first sample", () => {
@@ -18,8 +18,16 @@ describe("deck history", () => {
     ).toEqual([{ t: 130_001, cpu: 30, ram: null }]);
   });
 
-  it("maps a history key to spark points without interpolating nulls", () => {
-    expect(toSparkPoints([{ t: 5, cpu: 10, ram: null }], "ram")).toEqual([{ t: 5, v: null }]);
+  it("extracts the finite values of one metric", () => {
+    expect(
+      seriesValues(
+        [
+          { t: 5, cpu: 10, ram: null },
+          { t: 6, cpu: Number.NaN, ram: 3 },
+        ],
+        "cpu",
+      ),
+    ).toEqual([10]);
   });
 
   it("returns independent empty series", () => {

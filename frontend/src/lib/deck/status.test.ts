@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
+  backupAgeLevel,
   buildDeckSummary,
   isStale,
+  linkLevel,
   linkStatus,
+  smartLevel,
   type DeckStatusInput,
 } from "./status";
 import type {
@@ -266,5 +269,28 @@ describe("buildDeckSummary", () => {
       NOW,
     );
     expect(summary.overall).toBe("crit");
+  });
+});
+
+describe("level helpers", () => {
+  it("grades backup age", () => {
+    expect(backupAgeLevel(2)).toBe("ok");
+    expect(backupAgeLevel(30)).toBe("warn");
+    expect(backupAgeLevel(49)).toBe("crit");
+    expect(backupAgeLevel(null)).toBe("crit");
+  });
+
+  it("grades links by availability and latency", () => {
+    expect(linkLevel({ ok: false, latency_ms: 10 })).toBe("crit");
+    expect(linkLevel({ ok: true, latency_ms: 80 })).toBe("ok");
+    expect(linkLevel({ ok: true, latency_ms: 600 })).toBe("warn");
+    expect(linkLevel({ ok: true, latency_ms: 2000 })).toBe("crit");
+    expect(linkLevel({ ok: true, latency_ms: null })).toBe("ok");
+  });
+
+  it("maps SMART states", () => {
+    expect(smartLevel("PASSED")).toBe("ok");
+    expect(smartLevel("UNSUPPORTED")).toBe("stale");
+    expect(smartLevel("FAILED")).toBe("crit");
   });
 });

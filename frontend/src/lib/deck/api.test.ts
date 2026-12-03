@@ -46,6 +46,18 @@ describe("createApi", () => {
 
     await expect(api("/api/host")).rejects.toBeInstanceOf(ApiError);
     await expect(api("/api/host")).rejects.toMatchObject({ status: 503 });
+    // El detalle de FastAPI se muestra tal cual en lugar del código HTTP.
+    await expect(api("/api/host")).rejects.toMatchObject({ message: "boom" });
+  });
+
+  it("wraps network failures in an ApiError", async () => {
+    const api = createApi({
+      token: "secret",
+      fetchImpl: async () => {
+        throw new TypeError("Failed to fetch");
+      },
+    });
+    await expect(api("/api/host")).rejects.toMatchObject({ name: "ApiError", message: "Failed to fetch" });
   });
 
   it("aborts and reports a timeout", async () => {

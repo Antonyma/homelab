@@ -1,122 +1,126 @@
 # HOMELABDECK
 
-Panel de operaciones de la Raspberry Pi: métricas en vivo, contenedores Docker, telemetría de Torre Antonio, accesos, malla Tailscale, copias y alertas. El backend es una API FastAPI y el frontend es un export estático de Next.js servido por la propia API.
+Panel de operaciones de la Raspberry Pi: métricas en vivo, contenedores Docker (con arranque, parada y reinicio), telemetría de Torre Antonio, accesos HTTP, malla Tailscale, copias, discos, SMART y alertas. El backend es una API FastAPI y el frontend es un export estático de Next.js que sirve la propia API.
 
 ## Arquitectura
 
 ```text
-backend/app.py            API FastAPI (rutas /api/*) y montaje del export estático
-backend/*.py              métricas, Docker, enlaces, Tailscale, almacenamiento, QR, alertas
-backend/requirements.txt  dependencias Python (incluye segno para los QR)
-backend/.env              DECK_TOKEN y rutas de copias (no versionar)
+backend/
+  app.py                  fábrica de la app: lifespan, middlewares y montaje de frontend/out
+  api.py                  rutas /api/*
+  core/                   config (.env), seguridad (token), TTLCache single-flight, shell
+  services/               metrics · docker · links · tailscale · storage · alerts · qr · catalog
+  data/catalog.json       FUENTE ÚNICA de accesos, QR y metadatos de contenedores
+  tests/                  pytest
+  .env.example            plantilla de configuración (backend/.env no se versiona)
 
-frontend/                 App Router de Next.js 16 + TypeScript + Tailwind
-frontend/out/             export estático que sirve FastAPI en "/"
-frontend/src/components/  HUD y las cuatro pestañas: RESUMEN / DOCKER / SERVICIOS / SISTEMA
-frontend/src/lib/deck/    tipos, API client, filtros y formato compartidos
+frontend/src/
+  state/                  contextos separados: registro de eventos, sesión y feed de datos
+  hooks/                  useNow, logs y ficha de contenedor, acciones, ocultos
+  lib/deck/               cliente API, poller, formato y niveles (puro y testeado)
+  components/hud/         primitivas: Readout, Meter, Sparkline, KeyValues, Notice…
+  components/deck/        shell, topbar, rail, registro, acceso y tabs/
+  styles/                 tokens · base · hud · shell · tabs
 
-[ Navegador ] -- X-Deck-Token --> FastAPI --> psutil / docker CLI / tailscale / smartctl
-                                     ^--- /api/agent (muestras del agente de Windows)
+deploy/                   unit de systemd y /etc/default de ejemplo
+scripts/                  deploy.sh, backup-homelab.sh, smart-snapshot.sh
+
+[ Navegador ] -- X-Deck-Token --> FastAPI --> psutil / docker CLI / tailscale / smart_status.json
+                                     ^--- POST /api/agent (muestras del agente de Windows)
 ```
 
-En desarrollo, `next dev` reenvía `/api/*` a `http://127.0.0.1:8000`. En producción no hay rewrites: el navegador habla con el mismo origen que sirve `frontend/out`.
+Los datos caros se cachean en el backend (Docker 5–10 s, accesos y Tailscale 10 s, almacenamiento 30 s, tamaño de copias con `du` 10 min). El panel consulta lo crítico cada 2 s, el resto cada 10 s y las alertas cada 15 s, y deja de consultar mientras la pestaña está oculta.
 
-## Instalación
+## Configuración
 
-### Backend
+`backend/.env` (parte de `backend/.env.example`):
 
-Desde la raíz del repositorio:
+| Variable | Uso |
+| --- | --- |
+| `DECK_TOKEN` | **Obligatorio.** La API no arranca sin él. `python -c "import secrets; print(secrets.token_hex(24))"` |
+| `BACKUP_DIR`, `BACKUP_FALLBACK_DIR` | Destinos de las copias que lee `/api/storage` |
+| `CORS_ORIGINS` | Vacío por defecto (no hace falta CORS). `*` se ignora |
+| `AGENT_MAX_HISTORY` | Muestras del agente en memoria |
+| `SMART_STATUS_PATH`, `CATALOG_PATH`, `WEB_DIR` | Rutas opcionales |
+
+Los accesos, los QR y las etiquetas de los contenedores se editan en `backend/data/catalog.json`. Para cambiarlos no hay que tocar el frontend.
+
+## Desarrollo local
 
 ```bash
 python -m venv .venv
-# Windows: .venv\Scripts\activate
-# Linux:   source .venv/bin/activate
-pip install -r backend/requirements.txt
-```
-
-`requirements.txt` incluye `segno`, necesario para generar los SVG de `/api/qr/{key}`; sin él el endpoint responde `503`.
-
-Crea `backend/.env` con al menos:
-
-```dotenv
-DECK_TOKEN=cambia-este-token
-BACKUP_DIR=/media/antonyma/F6E8A258E8A216C1/05_Docker_Backups
-BACKUP_FALLBACK_DIR=/opt/docker_backups_local
-```
-
-La API falla al arrancar si falta `DECK_TOKEN`. Para generarlo:
-
-```bash
-python -c "import secrets; print(secrets.token_hex(24))"
-```
-
-### Frontend
-
-```bash
-cd frontend
-npm ci
-```
-
-## Arrancar en local
-
-Necesitas dos terminales:
-
-```bash
-# Terminal 1, desde la raíz del repo
+source .venv/bin/activate            # Windows: .venv\Scripts\activate
+pip install -r backend/requirements-dev.txt
+cp backend/.env.example backend/.env # y define DECK_TOKEN
 python -m uvicorn backend.app:app --reload --host 127.0.0.1 --port 8000
 ```
 
 ```bash
-# Terminal 2
 cd frontend
-npm run dev
+npm ci
+npm run dev                          # http://localhost:3000, proxy de /api a :8000
 ```
-
-Abre `http://localhost:3000` e introduce el token. La pestaña de servicios consume `/api/links` y `/api/tailscale`; la de sistema consume `/api/storage`.
-
-Para servir el panel desde FastAPI (sin `next dev`):
-
-```bash
-cd frontend && npm run build
-cd .. && python -m uvicorn backend.app:app --host 127.0.0.1 --port 8000
-```
-
-El resultado queda en `frontend/out` y se monta en `/` cuando esa carpeta existe al arrancar.
 
 ## Verificación
 
-Desde `frontend/`:
-
 ```bash
-npm run typecheck   # tsc --noEmit
-npm test            # Vitest (alias @/ y matchers de jest-dom configurados)
-npm run build       # export estático en frontend/out
-npm run verify      # los tres anteriores en secuencia
+python -m pytest backend/tests -q    # desde la raíz
+cd frontend && npm run verify        # typecheck + vitest + build
 ```
 
-## API y fuentes de datos
+## Despliegue en la Raspberry Pi
 
-- `/api/health` — comprobación sin token.
-- `/api/host` y `/api/agent` — Pi y agente de Windows; el agente envía muestras con `POST /api/agent`.
-- `/api/containers` — listado; `start`, `stop` y `restart` requieren token; `/api/containers/{name}/detail` y `/logs` alimentan la ficha y el cajón de registro.
-- `/api/links` — estado y latencia HTTP de los accesos, desde la configuración real del backend (sin entradas inventadas).
-- `/api/tailscale` — handlers, Funnel y peers desde `tailscale serve/status --json`.
-- `/api/storage` — copias, filesystems y SMART; los estados SMART son `PASSED`, `UNSUPPORTED` o un fallo.
-- `/api/alerts` — incidencias correlacionadas con momento de inicio.
-- `/api/qr/{key}` — SVG público para las claves permitidas en `backend/links.json` (`facturacion`, `panel`).
+**Recomendación: servicio nativo de systemd con venv, no contenedor.** El panel necesita el socket de Docker, la CLI y el socket de Tailscale, las métricas reales del host (`/proc`, `/sys`, temperatura, red, particiones), el HDD de copias y el JSON de SMART. En un contenedor habría que montar todo eso con `network_mode: host`, `pid: host` y el socket de Docker, que equivale a ser root en el host. Se pierde el aislamiento y se gana complejidad. Además, el panel es justo lo que tiene que avisar de que Docker se ha caído: si corre dentro de Docker, cae con él.
 
-Los datos pesados se cachean unos segundos; el panel consulta lo crítico cada 2 s y el resto cada 10 s.
+### Primera instalación
 
-## Despliegue en la Pi
+```bash
+git clone <repo> ~/homeLabDeck && cd ~/homeLabDeck
+cp backend/.env.example backend/.env && nano backend/.env   # DECK_TOKEN, BACKUP_DIR…
+mkdir -p ~/.config/systemd/user && cp deploy/homelabdeck.service ~/.config/systemd/user/
+systemctl --user daemon-reload && systemctl --user enable homelabdeck.service
+sudo loginctl enable-linger "$USER"
+scripts/deploy.sh --no-pull
+```
 
-- El servicio de usuario `homelabdeck.service` se gestiona con `systemctl --user {status|restart|stop} homelabdeck.service`.
-- Publicación en tailnet con `tailscale serve`; Funnel público intencionado en `:443` (panel y `/vault/`) y `:8443` (facturación). El resto de handlers son solo tailnet.
-- `scripts/smart-snapshot.sh` escribe `backend/smart_status.json` (cron horario) y `/api/storage` lo expone.
-- `scripts/backup-homelab.sh` guarda las copias en `BACKUP_DIR` con fallback en `BACKUP_FALLBACK_DIR`, con retención de 7 días. Si el volumen NTFS aparece como *dirty*, `ntfs3` se niega a montarlo: limpia con `sudo ntfsfix /dev/sda1` (o `chkdsk` en Windows) y luego `sudo mount -a`.
+El servicio escucha solo en `127.0.0.1:8000` y se publica con Tailscale (`tailscale serve --bg --https=443 http://127.0.0.1:8000`). Mantiene **un único proceso**: no añadas `--workers`, porque las muestras del agente y el estado de las alertas viven en memoria.
+
+### Actualizaciones
+
+```bash
+~/homeLabDeck/scripts/deploy.sh
+```
+
+El script hace `git pull`, instala las dependencias, compila el panel, reinicia el servicio y comprueba `/api/health`. Si prefieres compilar en el PC, sube `frontend/out` y lanza `SKIP_FRONTEND_BUILD=1 scripts/deploy.sh`. Así la Pi no necesita Node.
+
+### Copias y SMART (cron de root)
+
+```bash
+sudo cp deploy/homelabdeck.default /etc/default/homelabdeck && sudo nano /etc/default/homelabdeck
+sudo crontab -e
+```
+
+```cron
+15 3 * * * /home/usuario/homeLabDeck/scripts/backup-homelab.sh
+0 * * * *  /home/usuario/homeLabDeck/scripts/smart-snapshot.sh
+```
+
+`backup-homelab.sh --dry-run` muestra el destino y las rutas incluidas. Si el volumen NTFS aparece como *dirty*, `ntfs3` se niega a montarlo: límpialo con `sudo ntfsfix /dev/sda1` (o `chkdsk` en Windows) y luego ejecuta `sudo mount -a`.
+
+## API
+
+- `/api/health` (sin token) y `/api/qr/{key}` (público, solo para las claves con `qr: true` en el catálogo).
+- `/api/catalog`: etiquetas, ocultos por defecto y QR para el panel.
+- `/api/host`, `/api/agent` (`POST` lo usa el agente de Windows; `?history=true`).
+- `/api/containers`, `/api/containers/{name}/detail`, `/api/containers/{name}/logs?lines=`, `POST /api/containers/{name}/{start|stop|restart}`.
+- `/api/links`, `/api/tailscale`, `/api/storage`, `/api/alerts`.
+
+Si Docker falla, el error se devuelve como `502` con el mensaje del motor. Una acción no válida da `422`.
 
 ## Seguridad
 
-- Todas las rutas `/api` exigen la cabecera `X-Deck-Token`, salvo `/api/health` y `/api/qr/{key}`.
-- La API se enlaza a localhost; el acceso remoto va por Tailscale.
-- Las acciones de Docker solo se ejecutan tras petición autenticada.
-- No hay claves ni tokens reales en este repositorio.
+- Todas las rutas `/api` exigen `X-Deck-Token`, comparado en tiempo constante, salvo `/api/health` y `/api/qr/{key}`.
+- `backend/.env` no se versiona. **Si un token llegó a subirse a git, cámbialo**: sigue en el historial aunque el archivo se borre.
+- Sin CORS por defecto. Se añaden las cabeceras `nosniff`, `X-Frame-Options: DENY` y `Referrer-Policy: no-referrer`.
+- La API escucha solo en localhost y el acceso remoto va por Tailscale. Funnel público solo en lo que se expone a propósito.
+- El usuario del servicio pertenece al grupo `docker`, lo que equivale a root. Por eso el token es obligatorio y las acciones destructivas piden confirmación en la UI.

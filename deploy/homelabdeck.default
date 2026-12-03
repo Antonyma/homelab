@@ -1,0 +1,13 @@
+# Copia este archivo a /etc/default/homelabdeck (sudo) y ajústalo.
+# Lo leen scripts/backup-homelab.sh y scripts/smart-snapshot.sh (no la API,
+# que usa backend/.env). Mantén BACKUP_DIR igual en ambos sitios.
+
+DECK_DIR=/home/usuario/homeLabDeck
+DECK_USER=usuario
+
+BACKUP_DIR=/media/usuario/DISCO/05_Docker_Backups
+BACKUP_MOUNT=/media/usuario/DISCO
+BACKUP_FALLBACK_DIR=/opt/docker_backups_local
+BACKUP_RETENTION_DAYS=7
+
+SMART_DEVICES="/dev/sda /dev/mmcblk0"

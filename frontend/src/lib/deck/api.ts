@@ -19,24 +19,39 @@ export type ApiOptions = {
   onUnauthorized?: () => void;
 };
 
-export type DeckApi = <T>(path: string, init?: RequestInit) => Promise<T>;
+export type ApiInit = RequestInit & { timeoutMs?: number };
+
+export type DeckApi = <T>(path: string, init?: ApiInit) => Promise<T>;
+
+/** FastAPI devuelve `{"detail": "..."}`; se muestra ese texto en lugar del código. */
+async function errorMessage(response: Response): Promise<string> {
+  try {
+    const body: unknown = await response.json();
+    const detail = (body as { detail?: unknown } | null)?.detail;
+    if (typeof detail === "string" && detail) return detail;
+  } catch {
+    // Cuerpo vacío o no JSON: se usa el estado HTTP.
+  }
+  return `${response.status} ${response.statusText}`.trim();
+}
 
 export function createApi({
   token,
-  fetchImpl = fetch,
+  fetchImpl = (input, init) => fetch(input, init),
   timeoutMs = REQUEST_TIMEOUT_MS,
   onUnauthorized,
 }: ApiOptions): DeckApi {
-  return async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
+  return async function api<T>(path: string, init: ApiInit = {}): Promise<T> {
+    const { timeoutMs: requestTimeout = timeoutMs, ...requestInit } = init;
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    const timer = setTimeout(() => controller.abort(), requestTimeout);
     try {
       const response = await fetchImpl(path, {
-        ...init,
+        ...requestInit,
         signal: controller.signal,
         headers: {
           "X-Deck-Token": token,
-          ...(init.headers as Record<string, string> | undefined),
+          ...(requestInit.headers as Record<string, string> | undefined),
         },
       });
 
@@ -45,7 +60,7 @@ export function createApi({
         throw new ApiError("Token rechazado", 401);
       }
       if (!response.ok) {
-        throw new ApiError(`${response.status} ${response.statusText}`, response.status);
+        throw new ApiError(await errorMessage(response), response.status);
       }
       return (await response.json()) as T;
     } catch (error) {
@@ -53,7 +68,7 @@ export function createApi({
       if ((error as { name?: string } | null)?.name === "AbortError") {
         throw new ApiError("Tiempo de espera agotado");
       }
-      throw error;
+      throw new ApiError(error instanceof Error ? error.message : "Error de red");
     } finally {
       clearTimeout(timer);
     }

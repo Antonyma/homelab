@@ -20,12 +20,7 @@ export function readStoredToken(storage: TokenStorage | null | undefined): strin
   return "";
 }
 
-export const peekStoredToken = readStoredToken;
-
-export function persistToken(
-  storage: TokenStorage | null | undefined,
-  token: string,
-): boolean {
+export function persistToken(storage: TokenStorage | null | undefined, token: string): boolean {
   if (!storage?.setItem) return false;
   try {
     storage.setItem(TOKEN_STORAGE_KEYS[0], token);
@@ -33,5 +28,14 @@ export function persistToken(
     return true;
   } catch {
     return false;
+  }
+}
+
+/** Olvida el token (cierre de sesión o token rechazado por la API). */
+export function clearStoredToken(storage: TokenStorage | null | undefined): void {
+  try {
+    for (const key of TOKEN_STORAGE_KEYS) storage?.removeItem?.(key);
+  } catch {
+    // Almacenamiento bloqueado: no hay nada que limpiar.
   }
 }
