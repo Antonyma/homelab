@@ -81,7 +81,7 @@ function DockerDetail({ item }: { item: ContainerItem }) {
       )}
       <div className="docker-detail__logs">
         <span className="hud-label">docker logs · últimas 60 líneas</span>
-        <pre className="logview logview--inline" role="log" tabIndex={0}>
+        <pre className="logview logview--inline" role="log" aria-live="off" tabIndex={0}>
           {logs.error ? (
             <span className="logline" data-kind="err">
               {logs.error}

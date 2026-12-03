@@ -15,6 +15,9 @@ REPO_DIR = BACKEND_DIR.parent
 # Las variables ya definidas en el entorno (systemd, Docker) tienen prioridad.
 load_dotenv(BACKEND_DIR / ".env", override=False)
 
+# Un token de 8 caracteres se adivina por fuerza bruta; 24 hex = 96 bits.
+MIN_TOKEN_LENGTH = 24
+
 
 def _int(name: str, default: int, minimum: int = 1) -> int:
     raw = os.getenv(name, "").strip()
@@ -38,6 +41,8 @@ def _origins(raw: str) -> tuple[str, ...]:
 @dataclass
 class Settings:
     token: str = field(default_factory=lambda: os.getenv("DECK_TOKEN", "").strip())
+    # Token con privilegio mínimo: solo vale para POST /api/agent (agente de Windows).
+    agent_token: str = field(default_factory=lambda: os.getenv("DECK_AGENT_TOKEN", "").strip())
     cors_origins: tuple[str, ...] = field(default_factory=lambda: _origins(os.getenv("CORS_ORIGINS", "")))
     agent_max_history: int = field(default_factory=lambda: _int("AGENT_MAX_HISTORY", 120))
     agent_online_seconds: int = field(default_factory=lambda: _int("AGENT_ONLINE_SECONDS", 15))
@@ -56,8 +61,9 @@ settings = Settings()
 
 
 def require_token_configured() -> None:
+    hint = 'Genera uno con: python -c "import secrets; print(secrets.token_hex(24))" y guárdalo en backend/.env'
     if not settings.token:
-        raise RuntimeError(
-            "Falta DECK_TOKEN. Genera uno con: "
-            'python -c "import secrets; print(secrets.token_hex(24))" y guárdalo en backend/.env'
-        )
+        raise RuntimeError(f"Falta DECK_TOKEN. {hint}")
+    for name, value in (("DECK_TOKEN", settings.token), ("DECK_AGENT_TOKEN", settings.agent_token)):
+        if value and len(value) < MIN_TOKEN_LENGTH:
+            raise RuntimeError(f"{name} debe tener al menos {MIN_TOKEN_LENGTH} caracteres. {hint}")

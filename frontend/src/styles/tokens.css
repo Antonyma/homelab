@@ -62,7 +62,7 @@
   --crit: #ff003c;
   --ink: #e6f1f5;
   --dim: #93a6b8;
-  --mute: #7b8ca3; /* 4.6:1 sobre --panel (AA) */
+  --mute: #8c9db4; /* ≥5.5:1 sobre --panel: holgura AA para texto pequeño */
 
   --bevel: 10px;
   --radius: 2px;

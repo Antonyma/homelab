@@ -55,9 +55,13 @@ def _scan(root: Path, destination: str) -> list[BackupEntry] | None:
             for item in iterator:
                 if item.name.startswith("."):
                     continue
-                info = item.stat()
-                is_dir = item.is_dir()
-                if not is_dir and not item.is_file():
+                try:
+                    info = item.stat()
+                    is_dir = item.is_dir()
+                    is_file = item.is_file()
+                except OSError:
+                    continue  # symlink roto o entrada ilegible: no invalida el resto del directorio
+                if not is_dir and not is_file:
                     continue
                 entries.append(BackupEntry(Path(item.path), info.st_mtime, info.st_size, is_dir, root, destination))
         return entries
@@ -74,7 +78,7 @@ def _du_mb(path: Path) -> int:
 
 def _directory_sizes() -> dict[str, int]:
     """Tamaño de las copias que son directorios. `du` sobre el HDD NTFS es lo más
-    caro del panel, así que se calcula como mucho cada 10 minutos."""
+    caro del panel, así que se calcula como mucho cada 10 minutos y en segundo plano."""
     sizes: dict[str, int] = {}
     for root in (settings.backup_dir, settings.backup_fallback_dir):
         for entry in _scan(root, "") or []:
@@ -128,7 +132,12 @@ def backups() -> dict:
     now = time.time()
     items = [_item(entry, now) for entry in found[:_MAX_ITEMS]]
 
-    dir_sizes = _dir_sizes.get() if any(entry.is_dir for entry in found) else {}
+    # `du` es lento (HDD NTFS): nunca se espera dentro de la petición. Se sirve el último
+    # valor conocido y se recalcula en segundo plano.
+    dir_sizes: dict[str, int] = {}
+    if any(entry.is_dir for entry in found):
+        dir_sizes = _dir_sizes.peek() or {}
+        _dir_sizes.refresh_async()
     total_bytes = sum(entry.size for entry in found if not entry.is_dir)
     total_mb = round(total_bytes / _MB + sum(dir_sizes.get(str(entry.path), 0) for entry in found if entry.is_dir))
 

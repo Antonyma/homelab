@@ -12,6 +12,8 @@
 #   SKIP_PRUNE=1          no borrar copias antiguas
 # Uso: backup-homelab.sh [--dry-run]
 set -euo pipefail
+# La copia incluye bases de datos y .env: solo legible por el propietario.
+umask 077
 
 [[ -f /etc/default/homelabdeck ]] && source /etc/default/homelabdeck
 
@@ -99,15 +101,22 @@ for src, name in sources.items():
         print(f"aviso: no se pudo volcar {src}: {exc}", file=sys.stderr)
 PY
 
+# Se escribe en .partial y solo se renombra si el archivo es legible: una copia
+# truncada nunca cuenta como "última copia" en el panel.
+PARTIAL="${DEST}/${TARGET}.partial"
+trap 'rm -f "$PARTIAL"; rm -rf "$TMP"' EXIT
 tar --exclude='*.sock' \
     --exclude='*.log' \
     --exclude='.venv' \
     --exclude='node_modules' \
     --exclude='.next' \
     --exclude='__pycache__' \
-    -czf "${DEST}/${TARGET}" \
+    -czf "$PARTIAL" \
     -C / "${SOURCES[@]}" \
     -C "$TMP" dumps
+
+tar -tzf "$PARTIAL" >/dev/null
+mv "$PARTIAL" "${DEST}/${TARGET}"
 
 if [[ "${SKIP_PRUNE:-0}" != "1" ]]; then
   find "$DEST" -maxdepth 1 -type f -name 'docker_opt_*.tar.gz' -mtime "+${RETENTION}" -delete

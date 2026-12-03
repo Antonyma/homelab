@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import platform
 import threading
 import time
@@ -14,11 +15,15 @@ import psutil
 from backend.core.config import settings
 from backend.models import AgentSample
 
+log = logging.getLogger("homelabdeck.metrics")
+
 _GB = 1024**3
+_SAMPLE_INTERVAL_S = 2
 _BOOT_TIME = psutil.boot_time()
 _PREFERRED_SENSORS = ("cpu_thermal", "coretemp", "k10temp", "soc_thermal")
 
-_agent_samples: deque[AgentSample] = deque(maxlen=settings.agent_max_history)
+# (instante de recepción en el servidor, muestra): la hora del cliente no es de fiar.
+_agent_samples: deque[tuple[datetime, AgentSample]] = deque(maxlen=settings.agent_max_history)
 _agent_lock = Lock()
 
 _host_lock = Lock()
@@ -90,8 +95,8 @@ def _sample_loop() -> None:
                 _host_snapshot = snapshot
         except Exception:
             # Un fallo puntual de psutil no debe tumbar el hilo de muestreo.
-            pass
-        _sampler_stop.wait(1)
+            log.warning("Muestreo del host fallido", exc_info=True)
+        _sampler_stop.wait(_SAMPLE_INTERVAL_S)
 
 
 def start_sampler() -> None:
@@ -123,7 +128,7 @@ def host_snapshot() -> dict:
 
 def add_agent_sample(sample: AgentSample) -> None:
     with _agent_lock:
-        _agent_samples.append(sample)
+        _agent_samples.append((datetime.now(timezone.utc), sample))
 
 
 def agent_snapshot(include_history: bool = False) -> dict:
@@ -134,13 +139,14 @@ def agent_snapshot(include_history: bool = False) -> dict:
     if last is None:
         data: dict = {"online": False, "last": None, "age_seconds": None}
     else:
-        # El reloj del agente puede ir unos ms por delante del de la Pi: sin edades negativas.
-        timestamp = last.timestamp if last.timestamp.tzinfo else last.timestamp.replace(tzinfo=timezone.utc)
-        age = max(0.0, (datetime.now(timezone.utc) - timestamp).total_seconds())
+        received_at, sample = last
+        # La edad se mide con la hora de recepción del servidor: una muestra con fecha
+        # futura (reloj del agente mal puesto o forjada) no puede mantener al agente "online".
+        age = max(0.0, (datetime.now(timezone.utc) - received_at).total_seconds())
         data = {
             "online": age <= settings.agent_online_seconds,
             "age_seconds": round(age, 1),
-            "last": last.model_dump(mode="json"),
+            "last": sample.model_dump(mode="json"),
         }
     if include_history:
         data["history"] = [
@@ -148,8 +154,8 @@ def agent_snapshot(include_history: bool = False) -> dict:
                 "cpu_percent": item.cpu_percent,
                 "gpu_percent": item.gpu_percent,
                 "ram_percent": item.ram_percent,
-                "timestamp": item.timestamp.isoformat(),
+                "timestamp": received.isoformat(),
             }
-            for item in recent
+            for received, item in recent
         ]
     return data

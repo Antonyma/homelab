@@ -9,7 +9,8 @@
   4. Crea el lanzador oculto en la carpeta Inicio y arranca el agente.
   No necesita permisos de administrador. Se puede ejecutar de nuevo sin riesgo.
 .PARAMETER Url
-  URL base del panel (sin /api).
+  URL base del panel (sin /api), p. ej. https://mi-pi.mi-tailnet.ts.net. Obligatoria la primera vez;
+  después se reutiliza la guardada.
 .PARAMETER Interval
   Segundos entre muestras (1-60).
 .PARAMETER ResetToken
@@ -21,7 +22,7 @@
 #>
 [CmdletBinding()]
 param(
-  [string]$Url = 'https://pi.tail8ce30a.ts.net',
+  [string]$Url,
   [ValidateRange(1, 60)][int]$Interval = 3,
   [switch]$ResetToken
 )
@@ -69,12 +70,15 @@ if (Test-Path -LiteralPath $configPath) {
   $existing = Get-Content -Raw -LiteralPath $configPath | ConvertFrom-Json
 }
 
+if (-not $Url -and $existing -and $existing.Url) { $Url = $existing.Url }
+if (-not $Url) { throw 'Indica la URL del panel: .\install-agent.ps1 -Url https://<tu-pi>.<tu-tailnet>.ts.net' }
+
 $encryptedToken = $null
 if ($existing -and $existing.Token -and -not $ResetToken) {
   $encryptedToken = $existing.Token
   Write-Host '  Se conserva el token guardado (usa -ResetToken para cambiarlo).'
 } else {
-  $secure = Read-Host '  Pega el DECK_TOKEN de la Raspberry (no se verá)' -AsSecureString
+  $secure = Read-Host '  Pega el DECK_AGENT_TOKEN de la Raspberry (no se verá)' -AsSecureString
   if ($secure.Length -eq 0) { throw 'El token no puede estar vacío.' }
   $encryptedToken = ConvertFrom-SecureString -SecureString $secure
 }

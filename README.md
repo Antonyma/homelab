@@ -37,7 +37,8 @@ Los datos caros se cachean en el backend (Docker 5–10 s, accesos y Tailscale 1
 
 | Variable | Uso |
 | --- | --- |
-| `DECK_TOKEN` | **Obligatorio.** La API no arranca sin él. `python -c "import secrets; print(secrets.token_hex(24))"` |
+| `DECK_TOKEN` | **Obligatorio**, mínimo 24 caracteres: la API no arranca sin él. `python -c "import secrets; print(secrets.token_hex(24))"` |
+| `DECK_AGENT_TOKEN` | Opcional pero recomendado: token de mínimo privilegio que solo permite `POST /api/agent`. Úsalo en el agente de Windows en lugar de `DECK_TOKEN`. |
 | `BACKUP_DIR`, `BACKUP_FALLBACK_DIR` | Destinos de las copias que lee `/api/storage` |
 | `CORS_ORIGINS` | Vacío por defecto (no hace falta CORS). `*` se ignora |
 | `AGENT_MAX_HISTORY` | Muestras del agente en memoria |
@@ -124,3 +125,13 @@ Si Docker falla, el error se devuelve como `502` con el mensaje del motor. Una a
 - Sin CORS por defecto. Se añaden las cabeceras `nosniff`, `X-Frame-Options: DENY` y `Referrer-Policy: no-referrer`.
 - La API escucha solo en localhost y el acceso remoto va por Tailscale. Funnel público solo en lo que se expone a propósito.
 - El usuario del servicio pertenece al grupo `docker`, lo que equivale a root. Por eso el token es obligatorio y las acciones destructivas piden confirmación en la UI.
+
+
+## Seguridad
+
+- `backend/.env` **nunca** se versiona (está en `.gitignore`). Si en algún momento se subió, rota `DECK_TOKEN` y purga el historial (`git filter-repo --invert-paths --path backend/.env`).
+- Tras 20 tokens incorrectos en un minuto la API responde `429` a los intentos fallidos (el token válido sigue funcionando).
+- Cabeceras: CSP, `Permissions-Policy`, `X-Frame-Options`, `COOP`. La CSP admite `'unsafe-inline'` en scripts mientras el export de Next.js emita sus dos scripts de arranque en línea.
+- Las copias de `scripts/backup-homelab.sh` se escriben con `umask 077` y de forma atómica (`.partial` → rename tras verificar). Contienen bases de datos y `.env`: considera cifrarlas con `age` o `gpg`.
+- Agente de Windows: `.\install-agent.ps1 -Url https://<tu-pi>.<tu-tailnet>.ts.net` y pega `DECK_AGENT_TOKEN` cuando lo pida.
+- CI: `.github/workflows/ci.yml` ejecuta pytest, `npm run verify` y `npm audit`.

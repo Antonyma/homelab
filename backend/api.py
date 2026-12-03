@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 
-from backend.core.security import verify_token
+from backend.core.security import verify_agent_token, verify_token
 from backend.core.shell import CommandError
 from backend.models import AgentSample
 from backend.services import alerts, catalog, docker, links, metrics, qr, storage, tailscale
@@ -12,6 +12,8 @@ from backend.services.docker import ContainerAction
 
 public = APIRouter(prefix="/api")
 private = APIRouter(prefix="/api", dependencies=[Depends(verify_token)])
+# El agente de Windows solo necesita enviar muestras: ruta aparte con su token de mínimo privilegio.
+agent_ingest = APIRouter(prefix="/api", dependencies=[Depends(verify_agent_token)])
 
 
 def _docker_call(func, *args):
@@ -19,6 +21,8 @@ def _docker_call(func, *args):
         return func(*args)
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+    except LookupError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
     except CommandError as exc:
         # El fallo es del motor Docker, no de la petición.
         raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc)) from exc
@@ -91,7 +95,7 @@ def alert_status() -> dict:
     return alerts.snapshot()
 
 
-@private.post("/agent")
+@agent_ingest.post("/agent")
 def receive_agent(sample: AgentSample) -> dict:
     metrics.add_agent_sample(sample)
     return {"ok": True, "hostname": sample.hostname}

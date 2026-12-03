@@ -3,8 +3,9 @@
 Envía una muestra cada AGENT_INTERVAL segundos a POST {DECK_URL}/api/agent con la
 cabecera X-Deck-Token. Lo lanza run-agent.ps1, que descifra el token y define:
 
-  DECK_URL        URL base del panel, p. ej. https://pi.tail8ce30a.ts.net
-  DECK_TOKEN      el mismo DECK_TOKEN que backend/.env en la Raspberry
+  DECK_URL        URL base del panel, p. ej. https://mi-pi.mi-tailnet.ts.net
+  DECK_TOKEN      DECK_AGENT_TOKEN de backend/.env (token de mínimo privilegio: solo
+                  puede enviar muestras). También vale DECK_TOKEN, pero no se recomienda.
   AGENT_INTERVAL  segundos entre muestras (1-60, por defecto 3)
   AGENT_DISK      unidad cuyo uso se informa (por defecto la del sistema)
 

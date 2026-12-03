@@ -14,6 +14,8 @@ export function useContainerDetail(
   const [error, setError] = useState("");
 
   useEffect(() => {
+    setDetail(null);
+    setError("");
     if (!api || !name) return;
     let cancelled = false;
     api<ContainerDetail>(`/api/containers/${encodeURIComponent(name)}/detail`)

@@ -80,3 +80,19 @@ describe("createPoller", () => {
     poller.stop();
   });
 });
+
+describe("createPoller · errores", () => {
+  it("sigue sondeando aunque run() lance", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const run = vi.fn().mockRejectedValue(new Error("boom"));
+    const poller = createPoller({ intervalMs: 1000, run });
+
+    poller.start();
+    await vi.advanceTimersByTimeAsync(3000);
+
+    expect(run.mock.calls.length).toBeGreaterThanOrEqual(3);
+    expect(error).toHaveBeenCalled();
+    poller.stop();
+    error.mockRestore();
+  });
+});

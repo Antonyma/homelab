@@ -26,8 +26,10 @@ fi
 
 step "Dependencias de Python"
 [[ -x .venv/bin/python ]] || python3 -m venv .venv
-.venv/bin/pip install --quiet --upgrade pip
-.venv/bin/pip install --quiet -r backend/requirements.txt
+.venv/bin/pip install --quiet -r backend/requirements-dev.txt
+
+step "Tests del backend"
+DECK_TOKEN=deploy-check-0123456789abcdef .venv/bin/python -m pytest backend -q
 
 if [[ "${SKIP_FRONTEND_BUILD:-0}" != "1" ]]; then
   step "Compilando el panel (Next.js export)"

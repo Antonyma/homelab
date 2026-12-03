@@ -100,7 +100,7 @@ export function LogDrawer({
             {dockerMode ? <span className="logbar__hint">docker logs --tail 120 · cada 5 s</span> : null}
           </div>
 
-          <pre className="logview" role="log" aria-live="polite" ref={viewRef} onScroll={onScroll} tabIndex={0}>
+          <pre className="logview" role="log" aria-live={dockerMode ? "off" : "polite"} ref={viewRef} onScroll={onScroll} tabIndex={0}>
             {dockerMode ? (
               logs.error ? (
                 <span className="logline" data-kind="err">

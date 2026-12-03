@@ -48,6 +48,9 @@ export function ConfirmButton({
       }}
     >
       {armed ? confirmLabel : children}
+      <span role="status" className="sr-only">
+        {armed ? "Pulsa de nuevo para confirmar" : ""}
+      </span>
     </Button>
   );
 }

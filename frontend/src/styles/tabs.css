@@ -6,7 +6,7 @@
   }
 
   .instrument__meta {
-    font-size: 10px;
+    font-size: 0.6875rem;
     color: var(--mute);
     overflow-wrap: anywhere;
     text-align: right;
@@ -75,14 +75,14 @@
   }
 
   .tile__label {
-    font-size: 10px;
+    font-size: 0.6875rem;
     letter-spacing: 0.14em;
     text-transform: uppercase;
     color: var(--dim);
   }
 
   .tile__value {
-    font-size: 20px;
+    font-size: 1.25rem;
     font-weight: 500;
     line-height: 1.1;
     color: var(--ink);
@@ -103,7 +103,7 @@
   }
 
   .tile__meta {
-    font-size: 11px;
+    font-size: 0.6875rem;
     color: var(--dim);
     overflow-wrap: anywhere;
   }
@@ -261,7 +261,7 @@
     height: 28px;
     border: 1px solid var(--rule);
     background: var(--canvas);
-    font-size: 13px;
+    font-size: 0.8125rem;
     color: var(--signal);
   }
 
@@ -273,7 +273,7 @@
   .docker-row__label {
     overflow: hidden;
     font-family: var(--font-chakra), var(--font-jetbrains), sans-serif;
-    font-size: 13px;
+    font-size: 0.8125rem;
     font-weight: 600;
     white-space: nowrap;
     text-overflow: ellipsis;
@@ -282,7 +282,7 @@
 
   .docker-row__sub {
     overflow: hidden;
-    font-size: 10px;
+    font-size: 0.6875rem;
     white-space: nowrap;
     text-overflow: ellipsis;
     color: var(--mute);
@@ -293,7 +293,7 @@
     align-items: center;
     gap: 8px;
     min-width: 0;
-    font-size: 11px;
+    font-size: 0.6875rem;
     color: var(--dim);
   }
 
@@ -318,7 +318,7 @@
   }
 
   .docker-row__nostats {
-    font-size: 10px;
+    font-size: 0.6875rem;
     color: var(--mute);
   }
 
@@ -330,13 +330,13 @@
   }
 
   .mini-meter__label {
-    font-size: 9px;
+    font-size: 0.6875rem;
     letter-spacing: 0.12em;
     color: var(--mute);
   }
 
   .mini-meter__value {
-    font-size: 10px;
+    font-size: 0.6875rem;
     text-align: right;
     color: var(--dim);
   }
@@ -421,7 +421,7 @@
     height: 36px;
     border: 1px solid var(--rule);
     background: var(--canvas);
-    font-size: 16px;
+    font-size: 1rem;
     color: var(--signal);
   }
 
@@ -436,7 +436,7 @@
     align-items: center;
     gap: 6px;
     font-family: var(--font-chakra), var(--font-jetbrains), sans-serif;
-    font-size: 13px;
+    font-size: 0.8125rem;
     font-weight: 600;
     color: var(--ink);
     transition: color 120ms ease;
@@ -450,7 +450,7 @@
 
   .service-card__url {
     overflow: hidden;
-    font-size: 10px;
+    font-size: 0.6875rem;
     white-space: nowrap;
     text-overflow: ellipsis;
     color: var(--mute);
@@ -502,7 +502,7 @@
     gap: 10px;
     padding: 8px 12px;
     border-bottom: 1px solid var(--rule);
-    font-size: 12px;
+    font-size: 0.75rem;
   }
 
   .peer:last-child {
@@ -520,7 +520,7 @@
   }
 
   .peer__os {
-    font-size: 10px;
+    font-size: 0.6875rem;
     text-transform: lowercase;
     color: var(--mute);
   }
@@ -553,7 +553,7 @@
     gap: 12px;
     padding: 10px 12px;
     border-bottom: 1px solid var(--rule);
-    font-size: 12px;
+    font-size: 0.75rem;
   }
 
   .fs-row:last-child {
@@ -572,13 +572,13 @@
     flex: none;
     padding: 1px 5px;
     border: 1px solid rgba(0, 240, 255, 0.35);
-    font-size: 9px;
+    font-size: 0.6875rem;
     letter-spacing: 0.1em;
     color: var(--signal);
   }
 
   .fs-row__type {
-    font-size: 10px;
+    font-size: 0.6875rem;
     color: var(--mute);
   }
 
@@ -596,7 +596,7 @@
   }
 
   .fs-row__detail {
-    font-size: 11px;
+    font-size: 0.6875rem;
     text-align: right;
     color: var(--dim);
   }
@@ -625,12 +625,12 @@
   }
 
   .smart-card__device {
-    font-size: 13px;
+    font-size: 0.8125rem;
     color: var(--ink);
   }
 
   .smart-card__detail {
-    font-size: 10px;
+    font-size: 0.6875rem;
     color: var(--mute);
     overflow-wrap: anywhere;
   }

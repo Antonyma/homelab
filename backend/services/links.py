@@ -53,6 +53,8 @@ def probe(url: str | None) -> dict:
     except Exception:
         return {"ok": False, "status": "sin respuesta", "latency_ms": None}
     latency = round((time.monotonic() - started) * 1000)
+    # Criterio deliberado: cualquier respuesta < 500 (incl. 401/404 de paneles con login)
+    # indica que el servicio está vivo; solo 5xx o la ausencia de respuesta cuentan como caído.
     return {"ok": code < 500, "status": code, "latency_ms": latency}
 
 

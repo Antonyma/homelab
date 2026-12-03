@@ -123,7 +123,14 @@ def logs(name: str, lines: int = 120) -> str:
 
 def detail(name: str) -> dict:
     validate_name(name)
-    info = json.loads(run(["docker", "inspect", name], timeout=6))[0]
+    try:
+        info = json.loads(run(["docker", "inspect", name], timeout=6))[0]
+    except CommandError as exc:
+        if "no such" in str(exc).lower():
+            raise LookupError(f"No existe el contenedor {name}") from exc
+        raise
+    except (json.JSONDecodeError, IndexError) as exc:
+        raise CommandError("docker inspect devolvió una respuesta no válida") from exc
     state = info.get("State") or {}
     config = info.get("Config") or {}
     host_config = info.get("HostConfig") or {}

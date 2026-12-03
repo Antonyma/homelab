@@ -55,6 +55,9 @@ export function createPoller({
     running = true;
     try {
       await run();
+    } catch (error) {
+      // Un fallo puntual no debe parar el bucle (antes moría con un unhandled rejection).
+      console.error("[poller] run falló", error);
     } finally {
       running = false;
     }

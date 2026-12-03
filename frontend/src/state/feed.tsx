@@ -186,6 +186,8 @@ export function FeedProvider({ children }: { children: ReactNode }) {
   }, [api, log]);
 
   const refreshFast = useCallback(() => {
+    // Con la pestaña oculta no se reanuda el poller: lo hará visibilitychange.
+    if (typeof document !== "undefined" && document.hidden) return;
     fastRef.current?.start();
   }, []);
 
