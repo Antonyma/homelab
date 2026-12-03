@@ -1,0 +1,1 @@
+{"updated": "2026-12-02T00:00:01.198753+00:00", "devices": [{"device": "/dev/sda", "status": "PASSED", "detail": "Warning: This result is based on an Attribute check."}, {"device": "/dev/mmcblk0", "status": "UNSUPPORTED", "detail": "Use smartctl -h to get a usage summary"}]}
